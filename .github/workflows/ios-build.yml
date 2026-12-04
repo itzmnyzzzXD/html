@@ -53,7 +53,7 @@ jobs:
           test -d "$APP_PATH"
           test -s "$APP_PATH/BlueprintSuite"
           test -f "$APP_PATH/Assets.car"
-          /usr/bin/lipo -verify_arch arm64 "$APP_PATH/BlueprintSuite"
+          /usr/bin/lipo "$APP_PATH/BlueprintSuite" -verify_arch arm64
 
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app"
@@ -85,7 +85,7 @@ jobs:
           test -d "$CHECK_APP"
           test -s "$CHECK_APP/BlueprintSuite"
           test ! -e "$CHECK_APP/PlugIns/BlueprintWidgets.appex"
-          /usr/bin/lipo -verify_arch arm64 "$CHECK_APP/BlueprintSuite"
+          /usr/bin/lipo "$CHECK_APP/BlueprintSuite" -verify_arch arm64
           echo "ESign IPA package validation passed."
           file "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa"
 
