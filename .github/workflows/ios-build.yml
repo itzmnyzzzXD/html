@@ -1,4 +1,4 @@
-name: iPadOS Blueprint Signed Build
+name: iPadOS Blueprint ESign Build
 
 on:
   push:
@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   build:
-    name: Build and verify signed iPadOS IPA
+    name: Build ESign-ready iPad IPA
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,224 +32,76 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
-      - name: Prepare and validate signing credentials
-        id: signing
-        env:
-          IOS_SIGNING_P12_BASE64: ${{ secrets.IOS_SIGNING_P12_BASE64 }}
-          IOS_SIGNING_P12_PASSWORD: ${{ secrets.IOS_SIGNING_P12_PASSWORD }}
-          IOS_APP_PROFILE_BASE64: ${{ secrets.IOS_APP_PROFILE_BASE64 }}
-          IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
-          IOS_DEVICE_UDID: ${{ secrets.IOS_DEVICE_UDID }}
-        run: |
-          set -euo pipefail
-          for name in IOS_SIGNING_P12_BASE64 IOS_SIGNING_P12_PASSWORD IOS_APP_PROFILE_BASE64 IOS_WIDGET_PROFILE_BASE64; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::Missing required GitHub Actions secret: $name. An installable IPA cannot be produced without a matching signing certificate and separate app/extension provisioning profiles."
-              exit 1
-            fi
-          done
-
-          mkdir -p "$RUNNER_TEMP/ios-signing"
-          printf '%s' "$IOS_SIGNING_P12_BASE64" | base64 -D > "$RUNNER_TEMP/ios-signing/certificate.p12"
-          printf '%s' "$IOS_APP_PROFILE_BASE64" | base64 -D > "$RUNNER_TEMP/ios-signing/app.mobileprovision"
-          printf '%s' "$IOS_WIDGET_PROFILE_BASE64" | base64 -D > "$RUNNER_TEMP/ios-signing/widgets.mobileprovision"
-
-          security create-keychain -p "$RUNNER_TEMP" "$RUNNER_TEMP/blueprint-signing.keychain-db"
-          security set-keychain-settings -lut 21600 "$RUNNER_TEMP/blueprint-signing.keychain-db"
-          security unlock-keychain -p "$RUNNER_TEMP" "$RUNNER_TEMP/blueprint-signing.keychain-db"
-          security import "$RUNNER_TEMP/ios-signing/certificate.p12" \
-            -k "$RUNNER_TEMP/blueprint-signing.keychain-db" \
-            -P "$IOS_SIGNING_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
-          security set-key-partition-list -S apple-tool:,apple:,codesign: \
-            -s -k "$RUNNER_TEMP" "$RUNNER_TEMP/blueprint-signing.keychain-db"
-          security list-keychains -d user -s "$RUNNER_TEMP/blueprint-signing.keychain-db"
-          security default-keychain -d user -s "$RUNNER_TEMP/blueprint-signing.keychain-db"
-
-          IDENTITY_LINE="$(security find-identity -v -p codesigning "$RUNNER_TEMP/blueprint-signing.keychain-db" | awk '/^[[:space:]]*[0-9]+\)/ { print; exit }')"
-          if [ -z "$IDENTITY_LINE" ]; then
-            echo "::error::The P12 imported, but it contains no usable code-signing identity/private key."
-            exit 1
-          fi
-          IDENTITY_SHA="$(printf '%s\n' "$IDENTITY_LINE" | awk '{print $2}')"
-          IDENTITY_NAME="$(printf '%s\n' "$IDENTITY_LINE" | sed -E 's/^[[:space:]]*[0-9]+\) [A-Fa-f0-9]+ "(.*)"$/\1/')"
-
-          security cms -D -i "$RUNNER_TEMP/ios-signing/app.mobileprovision" > "$RUNNER_TEMP/ios-signing/app.plist"
-          security cms -D -i "$RUNNER_TEMP/ios-signing/widgets.mobileprovision" > "$RUNNER_TEMP/ios-signing/widgets.plist"
-
-          python3 - "$RUNNER_TEMP/ios-signing/app.plist" "$RUNNER_TEMP/ios-signing/widgets.plist" "$IDENTITY_SHA" "$IOS_DEVICE_UDID" <<'PY'
-          import datetime, hashlib, plistlib, sys
-          paths = sys.argv[1:3]
-          identity_sha = sys.argv[3].upper()
-          device_udid = sys.argv[4].strip().upper()
-          expected = ["com.frxzn.blueprintsuite", "com.frxzn.blueprintsuite.widgets"]
-          records = []
-          now = datetime.datetime.now(datetime.timezone.utc)
-
-          def fail(message):
-              raise SystemExit("Signing preflight failed: " + message)
-
-          for path, bundle_id in zip(paths, expected):
-              with open(path, "rb") as handle:
-                  profile = plistlib.load(handle)
-              ent = profile.get("Entitlements", {})
-              team = (profile.get("TeamIdentifier") or [""])[0]
-              prefix = (profile.get("ApplicationIdentifierPrefix") or [team])[0]
-              app_id = ent.get("application-identifier", "")
-              allowed = app_id.split(".", 1)[1] if "." in app_id else ""
-              matches = (allowed == bundle_id) or (allowed.endswith("*") and bundle_id.startswith(allowed[:-1]))
-              if not matches:
-                  fail(f"profile {profile.get('Name')} does not authorize {bundle_id} (application-identifier={app_id})")
-              if not team or not prefix:
-                  fail(f"profile {profile.get('Name')} has no valid Team ID/App ID prefix")
-              expiry = profile.get("ExpirationDate")
-              if not expiry or expiry.replace(tzinfo=datetime.timezone.utc) <= now:
-                  fail(f"profile {profile.get('Name')} is expired or has no expiry date")
-              cert_hashes = {hashlib.sha1(cert).hexdigest().upper() for cert in profile.get("DeveloperCertificates", [])}
-              if identity_sha not in cert_hashes:
-                  fail(f"the P12 identity is not one of the certificates authorized by profile {profile.get('Name')}")
-              devices = {str(item).upper() for item in profile.get("ProvisionedDevices", [])}
-              all_devices = bool(profile.get("ProvisionsAllDevices", False))
-              if not all_devices and not devices:
-                  fail(f"profile {profile.get('Name')} is not an Ad Hoc or Enterprise device-install profile")
-              if not all_devices and not device_udid:
-                  fail("the profile is device-restricted; add IOS_DEVICE_UDID so this build can verify the target iPad is registered")
-              if device_udid and not all_devices and device_udid not in devices:
-                  fail(f"the configured iPad UDID is not included in profile {profile.get('Name')}")
-              records.append({
-                  "name": profile.get("Name", ""),
-                  "uuid": profile.get("UUID", ""),
-                  "team": team,
-                  "prefix": prefix,
-                  "enterprise": all_devices,
-                  "development": bool(ent.get("get-task-allow", False)),
-              })
-
-          if records[0]["team"] != records[1]["team"]:
-              fail("the app and widget profiles belong to different Apple Developer teams")
-          if records[0]["prefix"] != records[1]["prefix"]:
-              fail("the app and widget profiles use different App ID prefixes")
-          kinds = {(r["enterprise"], r["development"]) for r in records}
-          if len(kinds) != 1:
-              fail("the app and widget profiles use different distribution types")
-          method = "enterprise" if records[0]["enterprise"] else ("development" if records[0]["development"] else "ad-hoc")
-          with open(sys.argv[1] + ".metadata", "w") as f:
-              f.write("\n".join([records[0]["team"], records[0]["name"], records[1]["name"], method]))
-          print("Signing profiles validated for both bundle identifiers.")
-          print(f"Distribution method: {method}")
-          print("P12 certificate fingerprint is present in both profiles.")
-          PY
-
-          TEAM_ID="$(sed -n '1p' "$RUNNER_TEMP/ios-signing/app.plist.metadata")"
-          APP_PROFILE_NAME="$(sed -n '2p' "$RUNNER_TEMP/ios-signing/app.plist.metadata")"
-          WIDGET_PROFILE_NAME="$(sed -n '3p' "$RUNNER_TEMP/ios-signing/app.plist.metadata")"
-          EXPORT_METHOD="$(sed -n '4p' "$RUNNER_TEMP/ios-signing/app.plist.metadata")"
-
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          APP_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/ios-signing/app.plist")"
-          WIDGET_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/ios-signing/widgets.plist")"
-          cp "$RUNNER_TEMP/ios-signing/app.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$APP_UUID.mobileprovision"
-          cp "$RUNNER_TEMP/ios-signing/widgets.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$WIDGET_UUID.mobileprovision"
-
-          echo "team_id=$TEAM_ID" >> "$GITHUB_OUTPUT"
-          echo "identity=$IDENTITY_NAME" >> "$GITHUB_OUTPUT"
-          echo "identity_sha=$IDENTITY_SHA" >> "$GITHUB_OUTPUT"
-          echo "app_profile=$APP_PROFILE_NAME" >> "$GITHUB_OUTPUT"
-          echo "widget_profile=$WIDGET_PROFILE_NAME" >> "$GITHUB_OUTPUT"
-          echo "export_method=$EXPORT_METHOD" >> "$GITHUB_OUTPUT"
-
-      - name: Archive app and widget with matching profiles
-        env:
-          TEAM_ID: ${{ steps.signing.outputs.team_id }}
-          SIGNING_IDENTITY: ${{ steps.signing.outputs.identity }}
-          APP_PROFILE_NAME: ${{ steps.signing.outputs.app_profile }}
-          WIDGET_PROFILE_NAME: ${{ steps.signing.outputs.widget_profile }}
+      - name: Build iPad app
         run: |
           set -o pipefail
-          xcodebuild archive \
+          xcodebuild \
             -project BlueprintSuite.xcodeproj \
             -scheme BlueprintSuite \
             -configuration Release \
+            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/BlueprintSuite.xcarchive" \
-            -derivedDataPath "$RUNNER_TEMP/BlueprintSignedDerivedData" \
-            "IOS_SIGNING_TEAM_ID=$TEAM_ID" \
-            "IOS_SIGNING_IDENTITY=$SIGNING_IDENTITY" \
-            "IOS_APP_PROFILE_NAME=$APP_PROFILE_NAME" \
-            "IOS_WIDGET_PROFILE_NAME=$WIDGET_PROFILE_NAME" \
-            | tee xcodebuild-archive.log
+            -derivedDataPath "$RUNNER_TEMP/BlueprintDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build | tee xcodebuild.log
 
-      - name: Export installable IPA
-        env:
-          TEAM_ID: ${{ steps.signing.outputs.team_id }}
-          SIGNING_IDENTITY_SHA: ${{ steps.signing.outputs.identity_sha }}
-          APP_PROFILE_NAME: ${{ steps.signing.outputs.app_profile }}
-          WIDGET_PROFILE_NAME: ${{ steps.signing.outputs.widget_profile }}
-          EXPORT_METHOD: ${{ steps.signing.outputs.export_method }}
+      - name: Package single-bundle IPA for ESign
         run: |
           set -euo pipefail
-          python3 - "$RUNNER_TEMP/ExportOptions.plist" "$TEAM_ID" "$SIGNING_IDENTITY_SHA" "$APP_PROFILE_NAME" "$WIDGET_PROFILE_NAME" "$EXPORT_METHOD" <<'PY'
+          APP_PATH="$RUNNER_TEMP/BlueprintDerivedData/Build/Products/Release-iphoneos/BlueprintSuite.app"
+          test -d "$APP_PATH"
+          test -s "$APP_PATH/BlueprintSuite"
+          test -f "$APP_PATH/Assets.car"
+          /usr/bin/lipo -verify_arch arm64 "$APP_PATH/BlueprintSuite"
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app"
+
+          # ESign can re-sign this as one app bundle. Exclude the nested WidgetKit
+          # extension because it requires its own compatible extension provisioning.
+          rm -rf "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/PlugIns"
+          rm -rf "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/_CodeSignature"
+          rm -f "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/embedded.mobileprovision"
+
+          python3 - "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/Info.plist" <<'PY'
           import plistlib, sys
-          path, team, identity_sha, app_profile, widget_profile, method = sys.argv[1:]
-          options = {
-              "method": method,
-              "destination": "export",
-              "signingStyle": "manual",
-              "teamID": team,
-              "signingCertificate": identity_sha,
-              "provisioningProfiles": {
-                  "com.frxzn.blueprintsuite": app_profile,
-                  "com.frxzn.blueprintsuite.widgets": widget_profile,
-              },
-              "stripSwiftSymbols": True,
-              "compileBitcode": False,
-              "thinning": "<none>",
-          }
-          with open(path, "wb") as handle:
-              plistlib.dump(options, handle)
+          with open(sys.argv[1], "rb") as stream:
+              info = plistlib.load(stream)
+          assert info.get("CFBundleIdentifier") == "com.frxzn.blueprintsuite", info.get("CFBundleIdentifier")
+          assert 2 in info.get("UIDeviceFamily", []), info.get("UIDeviceFamily")
+          assert tuple(map(int, info.get("MinimumOSVersion", "99.0").split("."))) <= (17, 0)
+          assert "arm64" in info.get("UIRequiredDeviceCapabilities", [])
+          print("Validated iPad-only bundle ID, iPadOS 17 minimum, and arm64 architecture.")
           PY
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/BlueprintSuite.xcarchive" \
-            -exportPath "$RUNNER_TEMP/BlueprintSuiteExport" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            | tee xcodebuild-export.log
-          IPA_PATH="$(find "$RUNNER_TEMP/BlueprintSuiteExport" -maxdepth 1 -name '*.ipa' -print -quit)"
-          test -n "$IPA_PATH"
-          cp "$IPA_PATH" BlueprintSuite-signed.ipa
 
-      - name: Verify signed app, extension and embedded profiles
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/verify-ipa"
-          unzip -q BlueprintSuite-signed.ipa -d "$RUNNER_TEMP/verify-ipa"
-          APP="$RUNNER_TEMP/verify-ipa/Payload/BlueprintSuite.app"
-          EXT="$APP/PlugIns/BlueprintWidgets.appex"
-          test -d "$APP"
-          test -d "$EXT"
-          test -f "$APP/embedded.mobileprovision"
-          test -f "$EXT/embedded.mobileprovision"
-          codesign --verify --deep --strict --verbose=2 "$APP"
-          codesign --verify --strict --verbose=2 "$EXT"
-          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          EXT_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$EXT/Info.plist")
-          test "$APP_ID" = "com.frxzn.blueprintsuite"
-          test "$EXT_ID" = "com.frxzn.blueprintsuite.widgets"
-          echo "Verified signed app ($APP_ID) and signed WidgetKit extension ($EXT_ID)."
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa"
 
-      - name: Upload signed IPA
+          mkdir -p "$RUNNER_TEMP/ipa-check"
+          /usr/bin/unzip -q "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa" -d "$RUNNER_TEMP/ipa-check"
+          CHECK_APP="$RUNNER_TEMP/ipa-check/Payload/BlueprintSuite.app"
+          test -d "$CHECK_APP"
+          test -s "$CHECK_APP/BlueprintSuite"
+          test ! -e "$CHECK_APP/PlugIns/BlueprintWidgets.appex"
+          /usr/bin/lipo -verify_arch arm64 "$CHECK_APP/BlueprintSuite"
+          echo "ESign IPA package validation passed."
+          file "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa"
+
+      - name: Upload ESign IPA
         uses: actions/upload-artifact@v4
         with:
-          name: BlueprintSuite-signed-ipa
-          path: BlueprintSuite-signed.ipa
+          name: BlueprintSuite-ESign-IPA
+          path: BlueprintSuite-ESign.ipa
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload build logs
+      - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BlueprintSuite-build-logs
-          path: |
-            xcodebuild-archive.log
-            xcodebuild-export.log
+          name: BlueprintSuite-xcodebuild-log
+          path: xcodebuild.log
           if-no-files-found: ignore
           retention-days: 7
