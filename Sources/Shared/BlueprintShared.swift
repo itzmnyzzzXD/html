@@ -46,8 +46,9 @@ struct SuiteTodo: Codable, Identifiable, Equatable {
 }
 
 enum SuiteStore {
-    static let appGroup = "group.com.frxzn.blueprintsuite"
-    static let defaults = UserDefaults(suiteName: appGroup) ?? .standard
+    // Standard defaults avoids requiring an App Group entitlement just to install.
+    // Widgets use their own defaults container when a signing profile lacks App Groups.
+    static let defaults = UserDefaults.standard
     static var theme: SuiteTheme { SuiteTheme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .sky }
     static var githubUsername: String { defaults.string(forKey: "githubUsername") ?? "itzmnyzzzXD" }
     static var githubOwner: String { defaults.string(forKey: "githubOwner") ?? "itzmnyzzzXD" }

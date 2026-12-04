@@ -23,6 +23,9 @@ jobs:
           xcodebuild -version
           xcode-select -p
 
+      - name: Generate app icon asset
+        run: python3 scripts/generate_app_icon.py
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -48,6 +51,8 @@ jobs:
           set -euo pipefail
           APP_PATH="$RUNNER_TEMP/BlueprintDerivedData/Build/Products/Release-iphoneos/BlueprintSuite.app"
           test -d "$APP_PATH"
+          test -f "$APP_PATH/Assets.car"
+          test -d "$APP_PATH/PlugIns/BlueprintWidgets.appex"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app"
           cd "$RUNNER_TEMP/ipa"
