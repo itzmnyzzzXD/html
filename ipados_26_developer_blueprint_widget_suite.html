@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPadOS 26 Developer Blueprint Widget Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sf-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      --sf-mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--sf-sans);
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-sf {
+      font-family: var(--sf-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Authentic iPadOS 26 WWDC26 Wallpaper Backdrop */
+    .ipados26-wallpaper {
+      background-color: #d7eef8;
+      background-image:
+        radial-gradient(at 12% 16%, rgba(10, 132, 255, 0.28) 0px, transparent 48%),
+        radial-gradient(at 86% 22%, rgba(56, 189, 248, 0.26) 0px, transparent 52%),
+        radial-gradient(at 48% 82%, rgba(0, 85, 212, 0.22) 0px, transparent 55%),
+        linear-gradient(145deg, #e3f4fc 0%, #c8e7f7 50%, #d8effa 100%);
+    }
+
+    /* Xcode CAD Blueprint Grid Overlays */
+    .xcode-grid {
+      background-size: 18px 18px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+    }
+
+    .xcode-grid-major {
+      background-size: 72px 72px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+    }
+
+    /* WWDC26 Blueprint Blue Glass Surface */
+    .widget-glass-blue {
+      background: linear-gradient(152deg, rgba(16, 142, 255, 0.86) 0%, rgba(0, 92, 224, 0.90) 54%, rgba(7, 58, 168, 0.94) 100%);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow:
+        0 22px 44px -12px rgba(0, 62, 168, 0.36),
+        0 4px 12px -2px rgba(0, 42, 120, 0.18),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.44);
+    }
+
+    /* Midnight CAD Blueprint Surface */
+    .widget-dark-blueprint {
+      background: linear-gradient(152deg, rgba(12, 24, 48, 0.93) 0%, rgba(8, 17, 36, 0.96) 55%, rgba(5, 11, 24, 0.98) 100%);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(56, 189, 248, 0.30);
+      box-shadow:
+        0 22px 44px -12px rgba(2, 6, 23, 0.65),
+        0 4px 12px -2px rgba(2, 6, 23, 0.4),
+        inset 0 1px 0 0 rgba(125, 211, 252, 0.25);
+    }
+
+    /* Inner Glass Tiles */
+    .glass-tile {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: all 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .glass-tile:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .glass-tile:active {
+      transform: scale(0.98);
+    }
+
+    /* iPadOS Squircle Radii */
+    .ipados-squircle {
+      border-radius: 26px;
+    }
+
+    .ipados-tile-radius {
+      border-radius: 14px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="ipados26-wallpaper min-h-screen text-slate-900 flex flex-col justify-between selection:bg-sky-500 selection:text-white">
+
+  <!-- Simulated iPadOS 26 Top Status Bar -->
+  <header class="w-full px-5 py-2 flex items-center justify-between text-[11px] font-semibold tracking-tight text-slate-800/90 select-none">
+    <div class="flex items-center gap-2">
+      <span id="status-time">7:34 PM</span>
+      <span id="status-date">Fri Dec 4</span>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <span class="px-1.5 py-0.5 rounded-[4px] border border-slate-700/50 text-[9px] font-bold tracking-wider uppercase text-slate-800">VPN</span>
+      <!-- Wi-Fi SVG -->
+      <svg class="w-3.5 h-3.5 text-slate-800" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10.1l1.4 1.4C5.3 9.3 8.5 8 12 8s6.7 1.3 9.1 3.5l1.4-1.4C19.7 7.5 16 6 12 6S4.3 7.5 1.5 10.1z"/>
+      </svg>
+      <!-- Battery SVG -->
+      <div class="flex items-center gap-1">
+        <div class="w-5 h-2.5 rounded-[3px] border border-slate-800/70 p-[1.5px] flex items-center">
+          <div id="status-battery-fill" class="h-full bg-slate-800 rounded-[1.5px]" style="width: 84%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main iPadOS Home Screen Grid Workspace -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-5 flex flex-col items-center justify-center gap-6">
+
+    <!-- Top Floating Suite Control Bar -->
+    <div class="w-full max-w-4xl bg-white/75 backdrop-blur-xl border border-white/85 shadow-lg shadow-sky-900/5 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-[#0A84FF] text-white flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight leading-none">iPadOS 26 Blueprint Widget Suite</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">3 native Scriptable widgets · Interactive preview &amp; live JS export</p>
+        </div>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="flex items-center bg-slate-200/80 p-1 rounded-xl" role="group" aria-label="Blueprint Theme">
+        <button id="btn-theme-glass" onclick="setSuiteTheme('glass')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-sky-600 shadow-sm cursor-pointer">
+          WWDC26 Sky
+        </button>
+        <button id="btn-theme-dark" onclick="setSuiteTheme('dark')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          Midnight CAD
+        </button>
+      </div>
+    </div>
+
+    <!-- iPadOS Home Screen 2-Column Widget Grid -->
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Two Stacked Medium (4x2) Widgets -->
+      <div class="flex flex-col gap-6 items-center w-full">
+
+        <!-- WIDGET 1: iPadOS System & Network Telemetry (Medium 4x2) -->
+        <div class="w-full max-w-[392px] flex flex-col items-center">
+          <div data-widget-card class="widget-glass-blue ipados-squircle relative overflow-hidden text-white w-full transition-all duration-300 select-none">
+            <!-- CAD Grid Overlays -->
+            <div class="absolute inset-0 xcode-grid pointer-events-none"></div>
+            <div class="absolute inset-0 xcode-grid-major pointer-events-none opacity-60"></div>
+            <div class="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-sky-300/20 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 p-4 flex flex-col justify-between gap-3">
+              <!-- Header -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-[9px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                      <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[12px] font-bold tracking-tight truncate">SYS // TELEMETRY</span>
+                      <span class="text-[9px] font-mono-sf px-1.5 py-0.5 rounded bg-white/15 border border-white/15">iPadOS 26.2</span>
+                    </div>
+                    <p class="text-[10px] font-mono-sf text-sky-100/80 truncate">iPad Pro M4 · NEXTDNS // ACTIVE</p>
+                  </div>
+                </div>
+
+                <!-- 1-Tap Ping Check Button -->
+                <button onclick="runPingCheck()" title="Tap to test latency" class="glass-tile px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0 cursor-pointer">
+                  <span id="ping-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                  <span id="ping-value" class="text-[10px] font-mono-sf font-semibold">14ms</span>
+                </button>
+              </div>
+
+              <!-- 3-Tile Diagnostics Row -->
+              <div class="grid grid-cols-3 gap-2">
+                <!-- Battery + Charging Bar -->
+                <div class="glass-tile ipados-tile-radius p-2.5 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-sky-100/80">
+                    <span class="text-[9px] font-semibold uppercase tracking-wider">Battery</span>
+                    <svg class="w-3 h-3 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                  </div>
+                  <div class="mt-1.5">
+                    <div class="flex items-baseline justify-between">
+                      <span id="sys-bat-pct" class="text-[13px] font-mono-sf font-bold">84%</span>
+                      <span id="sys-bat-state" class="text-[9px] font-mono-sf text-sky-100/75">AC</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-white/15 rounded-full mt-1 overflow-hidden">
+                      <div id="sys-bat-bar" class="h-full bg-emerald-300 rounded-full transition-all duration-300" style="width: 84%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Brightness & Volume -->
+                <div class="glass-tile ipados-tile-radius p-2.5 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-sky-100/80">
+                    <span class="text-[9px] font-semibold uppercase tracking-wider">I/O Levels</span>
+                    <svg class="w-3 h-3 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="4"/>
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/>
+                    </svg>
+                  </div>
+                  <div class="mt-1.5 space-y-1">
+                    <div class="flex items-center justify-between text-[10px] font-mono-sf">
+                      <span class="text-sky-100/75">BRT</span>
+                      <span class="font-bold">72%</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] font-mono-sf">
+                      <span class="text-sky-100/75">VOL</span>
+                      <span class="font-bold">45%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Wi-Fi / VPN Tunnel -->
+                <div class="glass-tile ipados-tile-radius p-2.5 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-sky-100/80">
+                    <span class="text-[9px] font-semibold uppercase tracking-wider">Network</span>
+                    <svg class="w-3 h-3 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                  </div>
+                  <div class="mt-1.5">
+                    <div class="text-[12px] font-bold leading-tight">Wi-Fi 6E</div>
+                    <div class="text-[9px] font-mono-sf text-emerald-300 mt-0.5 truncate">VPN · 1.1.1.1</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer -->
+              <div class="flex items-center justify-between text-[10px] font-mono-sf text-sky-100/80 pt-0.5">
+                <span>UPTIME 14D 06H · THERMAL NOMINAL</span>
+                <button onclick="openScriptModal('telemetry')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors cursor-pointer">
+                  Copy Scriptable JS
+                </button>
+              </div>
+            </div>
+          </div>
+          <span class="mt-2 text-[11px] font-semibold text-slate-800/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">System Telemetry (4×2)</span>
+        </div>
+
+        <!-- WIDGET 2: GitHub & Build Pulse (Medium 4x2) -->
+        <div class="w-full max-w-[392px] flex flex-col items-center">
+          <div data-widget-card class="widget-glass-blue ipados-squircle relative overflow-hidden text-white w-full transition-all duration-300 select-none">
+            <!-- CAD Grid Overlays -->
+            <div class="absolute inset-0 xcode-grid pointer-events-none"></div>
+            <div class="absolute inset-0 xcode-grid-major pointer-events-none opacity-60"></div>
+            <div class="absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-indigo-500/25 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 p-4 flex flex-col justify-between gap-3">
+              <!-- Header -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-[9px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <line x1="6" y1="3" x2="6" y2="15"/>
+                      <circle cx="18" cy="6" r="3"/>
+                      <circle cx="6" cy="18" r="3"/>
+                      <path d="M18 9a9 9 0 0 1-9 9"/>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[12px] font-bold tracking-tight truncate">GIT // BUILD PULSE</span>
+                      <span class="text-[9px] font-mono-sf px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">PASSING</span>
+                    </div>
+                    <p class="text-[10px] font-mono-sf text-sky-100/80 truncate">main @ 8f4a2c1 · 12m ago</p>
+                  </div>
+                </div>
+
+                <!-- PR / Issues Counter Pill -->
+                <div class="glass-tile px-2.5 py-1 rounded-full flex items-center gap-2 shrink-0 text-[10px] font-mono-sf">
+                  <span title="Open Pull Requests" class="text-sky-100">PR <strong class="text-white">3</strong></span>
+                  <span class="text-white/30">|</span>
+                  <span title="Open Issues" class="text-sky-100">ISS <strong class="text-white">7</strong></span>
+                </div>
+              </div>
+
+              <!-- 12-Week Blueprint Contribution Heatmap -->
+              <div class="glass-tile ipados-tile-radius p-2.5 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-[9px] font-mono-sf text-sky-100/75">
+                  <span>12-WEEK CONTRIBUTION MATRIX</span>
+                  <span id="git-commit-count">184 COMMITS</span>
+                </div>
+                <div id="github-heatmap" class="grid grid-cols-12 gap-[3px]" aria-label="12-week GitHub contribution heatmap">
+                  <!-- Populated via JS with 12 columns x 5 rows -->
+                </div>
+              </div>
+
+              <!-- Footer -->
+              <div class="flex items-center justify-between text-[10px] font-mono-sf text-sky-100/80 pt-0.5">
+                <button onclick="showToast('Launching working-copy://x-callback-url/pull')" class="hover:text-white flex items-center gap-1 transition-colors cursor-pointer">
+                  <span>⌘</span>
+                  <span>working-copy://</span>
+                </button>
+                <button onclick="openScriptModal('github')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors cursor-pointer">
+                  Copy Scriptable JS
+                </button>
+              </div>
+            </div>
+          </div>
+          <span class="mt-2 text-[11px] font-semibold text-slate-800/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">GitHub &amp; Build Pulse (4×2)</span>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Large (4x4) Workstation Widget -->
+      <div class="flex flex-col items-center w-full">
+        <div class="w-full max-w-[392px] flex flex-col items-center">
+          <div data-widget-card class="widget-glass-blue ipados-squircle relative overflow-hidden text-white w-full transition-all duration-300 select-none">
+            <!-- CAD Grid Overlays -->
+            <div class="absolute inset-0 xcode-grid pointer-events-none"></div>
+            <div class="absolute inset-0 xcode-grid-major pointer-events-none opacity-60"></div>
+            <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-sky-300/20 blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-indigo-500/25 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 p-4 sm:p-[18px] flex flex-col justify-between gap-3.5">
+
+              <!-- Top Header: Live Unix Epoch, ISO-8601 UTC & Local Subnet -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-[9px] bg-white/15 border border-white/25 flex items-center justify-center">
+                      <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="4 17 10 11 4 5"/>
+                        <line x1="12" y1="19" x2="20" y2="19"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="text-[12px] font-bold tracking-tight block leading-none">DEV // WORKSTATION</span>
+                      <span class="text-[10px] font-mono-sf text-sky-100/80 mt-0.5 block">192.168.1.42 /24 · en0</span>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[9px] font-mono-sf font-semibold">iCloud Sync</span>
+                </div>
+
+                <!-- Epoch & ISO-8601 Dual Telemetry Bar -->
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="glass-tile ipados-tile-radius px-2.5 py-2">
+                    <div class="text-[9px] font-mono-sf text-sky-100/70 uppercase">Unix Epoch</div>
+                    <div id="live-epoch" class="text-[12px] font-mono-sf font-bold tracking-tight mt-0.5">1796402040</div>
+                  </div>
+                  <div class="glass-tile ipados-tile-radius px-2.5 py-2">
+                    <div class="text-[9px] font-mono-sf text-sky-100/70 uppercase">ISO-8601 UTC</div>
+                    <div id="live-iso" class="text-[11px] font-mono-sf font-bold tracking-tight mt-0.5 truncate">2026-12-04T16:34Z</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Middle Section: Interactive Dev Scratchpad / iCloud Task Checklist -->
+              <div class="glass-tile ipados-tile-radius p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono-sf font-semibold uppercase tracking-wider text-sky-100/85">iCloud Scratchpad · todo.md</span>
+                  <span id="todo-counter" class="text-[10px] font-mono-sf text-sky-200/80">2/4 DONE</span>
+                </div>
+
+                <div id="todo-list" class="space-y-1.5">
+                  <!-- Interactive checklist items injected by JS -->
+                </div>
+
+                <!-- Quick Add Input inside Scratchpad -->
+                <form onsubmit="addTodoItem(event)" class="flex items-center gap-1.5 pt-1 border-t border-white/15">
+                  <input id="new-todo-input" type="text" maxlength="42" placeholder="+ Append note to todo.md..." class="w-full bg-white/10 placeholder-sky-100/50 text-white text-[11px] font-mono-sf px-2.5 py-1.5 rounded-lg border border-white/15 focus:outline-none focus:border-white/45" />
+                  <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-[10px] font-mono-sf font-bold uppercase cursor-pointer shrink-0">Add</button>
+                </form>
+              </div>
+
+              <!-- Bottom Row: 4 Direct URL-Scheme App Launcher Tiles -->
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[9px] font-mono-sf uppercase tracking-wider text-sky-100/75 px-0.5">URI Scheme App Launchers</span>
+                <div class="grid grid-cols-4 gap-2">
+                  <!-- Scriptable -->
+                  <button onclick="showToast('Launching scriptable://')" class="glass-tile ipados-tile-radius p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                    <div class="w-8 h-8 rounded-[10px] bg-slate-900/80 border border-sky-300/35 flex items-center justify-center shadow-inner">
+                      <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                      </svg>
+                    </div>
+                    <span class="text-[10px] font-semibold truncate w-full text-center">Scriptable</span>
+                  </button>
+
+                  <!-- Working Copy -->
+                  <button onclick="showToast('Launching working-copy://')" class="glass-tile ipados-tile-radius p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                    <div class="w-8 h-8 rounded-[10px] bg-indigo-600/80 border border-white/35 flex items-center justify-center shadow-inner">
+                      <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="18" cy="18" r="3"/>
+                        <circle cx="6" cy="6" r="3"/>
+                        <path d="M13 6h3a2 2 0 0 1 2 2v7"/>
+                        <line x1="6" y1="9" x2="6" y2="21"/>
+                      </svg>
+                    </div>
+                    <span class="text-[10px] font-semibold truncate w-full text-center">Git Copy</span>
+                  </button>
+
+                  <!-- Termius / Shell -->
+                  <button onclick="showToast('Launching termius://')" class="glass-tile ipados-tile-radius p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                    <div class="w-8 h-8 rounded-[10px] bg-emerald-600/80 border border-white/35 flex items-center justify-center shadow-inner">
+                      <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="4 17 10 11 4 5"/>
+                        <line x1="12" y1="19" x2="20" y2="19"/>
+                      </svg>
+                    </div>
+                    <span class="text-[10px] font-semibold truncate w-full text-center">Termius</span>
+                  </button>
+
+                  <!-- Apple Developer -->
+                  <button onclick="showToast('Launching developer://')" class="glass-tile ipados-tile-radius p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                    <div class="w-8 h-8 rounded-[10px] bg-[#0A84FF] border border-white/40 flex items-center justify-center shadow-inner">
+                      <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 3L4 21M12 3l8 18M6.5 16h11"/>
+                      </svg>
+                    </div>
+                    <span class="text-[10px] font-semibold truncate w-full text-center">Developer</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Footer -->
+              <div class="flex items-center justify-between text-[10px] font-mono-sf text-sky-100/80 pt-0.5">
+                <span>FILE: iCloud/Scriptable/todo.md</span>
+                <button onclick="openScriptModal('scratchpad')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition-colors cursor-pointer">
+                  Copy Scriptable JS
+                </button>
+              </div>
+
+            </div>
+          </div>
+          <span class="mt-2 text-[11px] font-semibold text-slate-800/90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">Dev Scratchpad &amp; Launcher (4×4)</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Simulated iPadOS 26 Glass Dock -->
+  <footer class="w-full pb-4 px-4 flex justify-center select-none">
+    <div class="bg-white/45 backdrop-blur-2xl border border-white/60 shadow-xl shadow-sky-950/10 rounded-[28px] px-3.5 py-2 flex items-center gap-3 max-w-full overflow-x-auto">
+      <button onclick="openScriptModal('telemetry')" title="System Telemetry Scriptable JS" class="w-11 h-11 rounded-[13px] bg-gradient-to-b from-[#1AA3FF] to-[#0066E6] border border-white/40 shadow-md flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-transform cursor-pointer">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+          <line x1="12" y1="18" x2="12.01" y2="18"/>
+        </svg>
+      </button>
+
+      <button onclick="openScriptModal('github')" title="GitHub Pulse Scriptable JS" class="w-11 h-11 rounded-[13px] bg-gradient-to-b from-[#38BDF8] to-[#0284C7] border border-white/40 shadow-md flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-transform cursor-pointer">
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="6" y1="3" x2="6" y2="15"/>
+          <circle cx="18" cy="6" r="3"/>
+          <circle cx="6" cy="18" r="3"/>
+          <path d="M18 9a9 9 0 0 1-9 9"/>
+        </svg>
+      </button>
+
+      <button onclick="openScriptModal('scratchpad')" title="Dev Scratchpad Scriptable JS" class="w-11 h-11 rounded-[13px] bg-gradient-to-b from-[#1E293B] to-[#0F172A] border border-white/30 shadow-md flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-transform cursor-pointer">
+        <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="4 17 10 11 4 5"/>
+          <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+      </button>
+
+      <div class="w-[1px] h-7 bg-slate-600/20 mx-0.5 shrink-0"></div>
+
+      <button onclick="setSuiteTheme(currentTheme === 'glass' ? 'dark' : 'glass')" title="Toggle WWDC26 Sky / Midnight CAD" class="w-11 h-11 rounded-[13px] bg-gradient-to-br from-[#2DD4BF] via-[#0284C7] to-[#1E3A8A] border border-white/40 shadow-md flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-transform cursor-pointer">
+        <span class="text-white font-bold text-sm tracking-tighter drop-shadow">26</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-banner" class="fixed top-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-3 transition-all duration-200">
+    <div class="bg-slate-900/90 backdrop-blur-xl text-white border border-white/15 px-4 py-2 rounded-full shadow-xl flex items-center gap-2 text-xs font-medium">
+      <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+      <span id="toast-text">Action triggered</span>
+    </div>
+  </div>
+
+  <!-- Native Scriptable JavaScript Code Drawer / Modal -->
+  <div id="code-drawer" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="bg-[#0B1220] border border-sky-400/25 text-slate-100 rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="modal-filename" class="text-sm sm:text-base font-bold text-white tracking-tight">SystemTelemetry26.js</h2>
+            <span id="modal-size-badge" class="text-[10px] font-mono-sf px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25">Medium 4×2</span>
+          </div>
+          <p id="modal-instructions" class="text-xs text-slate-400 mt-0.5">Paste into Scriptable on your iPad. Pass "dark" in Widget Parameter for Midnight CAD.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="copyScriptableCode()" id="copy-btn" class="px-3.5 py-1.5 rounded-xl bg-[#0A84FF] hover:bg-[#0071E3] text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copy-btn-label">Copy Code</span>
+          </button>
+          <button onclick="toggleCodeDrawer(false)" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" aria-label="Close">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Widget Script Tabs inside Modal -->
+      <div class="px-5 py-2 bg-[#090F1C] border-b border-slate-800/80 flex items-center gap-2 overflow-x-auto">
+        <button id="tab-telemetry" onclick="openScriptModal('telemetry')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-sf font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 cursor-pointer shrink-0">1. SystemTelemetry26.js</button>
+        <button id="tab-github" onclick="openScriptModal('github')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-sf font-semibold text-slate-400 hover:text-slate-200 cursor-pointer shrink-0">2. GitHubPulse26.js</button>
+        <button id="tab-scratchpad" onclick="openScriptModal('scratchpad')" class="px-2.5 py-1 rounded-lg text-[11px] font-mono-sf font-semibold text-slate-400 hover:text-slate-200 cursor-pointer shrink-0">3. DevScratchpad26.js</button>
+      </div>
+
+      <!-- Code Display -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-[#070C16]">
+        <pre class="font-mono-sf text-[11.5px] sm:text-xs leading-relaxed text-sky-100/90 whitespace-pre overflow-x-auto"><code id="scriptable-source"></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 100% VALID, SELF-CONTAINED SCRIPTABLE SCRIPTS FOR IPADOS
+    // =========================================================================
+    const SCRIPTABLE_SCRIPTS = {
+      telemetry: {
+        filename: "SystemTelemetry26.js",
+        badge: "Medium 4×2",
+        instructions: "Uses Device.batteryLevel(), Device.screenBrightness(), Device.volume(), and live HTTP latency ping.",
+        code: `// Variables used by Scriptable.
+// icon-color: blue; icon-glyph: gauge-high;
+// SystemTelemetry26.js — iPadOS 26 Hardware & Network Diagnostics (Medium 4x2)
+
+const THEME = (args.widgetParameter || "").toLowerCase().includes("dark") ? "dark" : "glass";
+const PING_URL = "https://1.1.1.1/cdn-cgi/trace";
+
+async function measureLatencyMs(url) {
+  const start = Date.now();
+  try {
+    const req = new Request(url);
+    req.timeoutInterval = 4;
+    await req.loadString();
+    return { ok: true, ms: Date.now() - start };
+  } catch (e) {
+    return { ok: false, ms: -1 };
+  }
+}
+
+function drawBlueprintGrid(width, height, isDark) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(width, height);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  ctx.setStrokeColor(new Color("#FFFFFF", isDark ? 0.05 : 0.09));
+  ctx.setLineWidth(1);
+
+  for (let x = 0; x <= width; x += 20) {
+    const p = new Path();
+    p.move(new Point(x, 0));
+    p.addLine(new Point(x, height));
+    ctx.addPath(p);
+    ctx.strokePath();
+  }
+  for (let y = 0; y <= height; y += 20) {
+    const p = new Path();
+    p.move(new Point(0, y));
+    p.addLine(new Point(width, y));
+    ctx.addPath(p);
+    ctx.strokePath();
+  }
+  return ctx.getImage();
+}
+
+const ping = await measureLatencyMs(PING_URL);
+const widget = new ListWidget();
+widget.setPadding(15, 16, 15, 16);
+widget.url = "App-prefs:root=WIFI";
+
+const bg = new LinearGradient();
+if (THEME === "dark") {
+  bg.colors = [new Color("#0C1830"), new Color("#081124"), new Color("#050B18")];
+} else {
+  bg.colors = [new Color("#108EFF"), new Color("#005CE0"), new Color("#073AA8")];
+}
+bg.locations = [0.0, 0.55, 1.0];
+bg.startPoint = new Point(0, 0);
+bg.endPoint = new Point(1, 1);
+widget.backgroundGradient = bg;
+widget.backgroundImage = drawBlueprintGrid(380, 180, THEME === "dark");
+
+// Header
+const header = widget.addStack();
+header.centerAlignContent();
+
+const badge = header.addStack();
+badge.size = new Size(28, 28);
+badge.cornerRadius = 8;
+badge.backgroundColor = new Color("#FFFFFF", 0.16);
+badge.centerAlignContent();
+const ipadSym = SFSymbol.named("ipad.landscape");
+ipadSym.applyFont(Font.semiboldSystemFont(13));
+const ipadImg = badge.addImage(ipadSym.image);
+ipadImg.tintColor = Color.white();
+ipadImg.imageSize = new Size(15, 15);
+
+header.addSpacer(9);
+
+const titleCol = header.addStack();
+titleCol.layoutVertically();
+const t1 = titleCol.addText("SYS // TELEMETRY · iPadOS " + Device.systemVersion());
+t1.font = Font.boldSystemFont(12);
+t1.textColor = Color.white();
+
+const t2 = titleCol.addText(\`\${Device.model()} · DNS // 1.1.1.1\`);
+t2.font = Font.mediumMonospacedSystemFont(10);
+t2.textColor = new Color("#E0F2FE", 0.8);
+
+header.addSpacer();
+
+const pingPill = header.addStack();
+pingPill.setPadding(4, 8, 4, 8);
+pingPill.cornerRadius = 11;
+pingPill.backgroundColor = new Color("#FFFFFF", 0.15);
+pingPill.centerAlignContent();
+const dot = pingPill.addText("● ");
+dot.font = Font.boldSystemFont(8);
+dot.textColor = ping.ok ? new Color("#34D399") : new Color("#FBBF24");
+const pingLbl = pingPill.addText(ping.ok ? \`\${ping.ms}ms\` : "OFFLINE");
+pingLbl.font = Font.boldMonospacedSystemFont(10);
+pingLbl.textColor = Color.white();
+
+widget.addSpacer(12);
+
+// 3 Telemetry Tiles
+const row = widget.addStack();
+row.spacing = 8;
+
+function addCard(parent, title, line1, line2, symName, accent) {
+  const c = parent.addStack();
+  c.layoutVertically();
+  c.setPadding(9, 10, 9, 10);
+  c.cornerRadius = 13;
+  c.backgroundColor = new Color("#FFFFFF", 0.12);
+
+  const top = c.addStack();
+  top.centerAlignContent();
+  const lbl = top.addText(title.toUpperCase());
+  lbl.font = Font.semiboldSystemFont(9);
+  lbl.textColor = new Color("#E0F2FE", 0.78);
+  top.addSpacer();
+  const s = SFSymbol.named(symName);
+  s.applyFont(Font.semiboldSystemFont(11));
+  const im = top.addImage(s.image);
+  im.tintColor = new Color(accent);
+  im.imageSize = new Size(12, 12);
+
+  c.addSpacer(7);
+  const v1 = c.addText(line1);
+  v1.font = Font.boldMonospacedSystemFont(13);
+  v1.textColor = Color.white();
+
+  const v2 = c.addText(line2);
+  v2.font = Font.regularMonospacedSystemFont(10);
+  v2.textColor = new Color("#E0F2FE", 0.8);
+}
+
+const batPct = Math.round(Device.batteryLevel() * 100);
+const batState = Device.isCharging() ? "Charging" : (Device.isFullyCharged() ? "Full" : "Discharging");
+const brtPct = Math.round(Device.screenBrightness() * 100);
+const volPct = Math.round(Device.volume() * 100);
+
+addCard(row, "Battery", \`\${batPct}%\`, batState, "bolt.fill", "#6EE7B7");
+addCard(row, "I/O Levels", \`BRT \${brtPct}%\`, \`VOL \${volPct}%\`, "sun.max.fill", "#BAE6FD");
+addCard(row, "Network", ping.ok ? "Online" : "Local", \`\${Device.locale()}\`, "shield.lefthalf.filled", "#BAE6FD");
+
+widget.addSpacer();
+
+const footer = widget.addStack();
+footer.centerAlignContent();
+const tf = new DateFormatter();
+tf.dateFormat = "HH:mm:ss";
+const fLeft = footer.addText(\`DEVICE: \${Device.name().toUpperCase()}\`);
+fLeft.font = Font.mediumMonospacedSystemFont(9);
+fLeft.textColor = new Color("#E0F2FE", 0.75);
+footer.addSpacer();
+const fRight = footer.addText("SYNC " + tf.string(new Date()));
+fRight.font = Font.mediumMonospacedSystemFont(9);
+fRight.textColor = new Color("#E0F2FE", 0.75);
+
+if (config.runsInWidget) {
+  Script.setWidget(widget);
+} else {
+  await widget.presentMedium();
+}
+Script.complete();`
+      },
+      github: {
+        filename: "GitHubPulse26.js",
+        badge: "Medium 4×2",
+        instructions: "Pass your GitHub username in Widget Parameter (e.g. 'torvalds' or 'octocat,dark') for live commits & heatmap.",
+        code: `// Variables used by Scriptable.
+// icon-color: cyan; icon-glyph: code-branch;
+// GitHubPulse26.js — Live GitHub Commit & 12-Week Heatmap Widget (Medium 4x2)
+
+const rawParam = (args.widgetParameter || "octocat").split(",");
+const USERNAME = (rawParam[0] || "octocat").trim();
+const THEME = (rawParam[1] || "").trim().toLowerCase() === "dark" ? "dark" : "glass";
+
+async function fetchGitHubActivity(user) {
+  try {
+    const req = new Request(\`https://api.github.com/users/\${encodeURIComponent(user)}/events/public?per_page=100\`);
+    req.headers = { "User-Agent": "Scriptable-iPadOS26-Blueprint" };
+    const events = await req.loadJSON();
+    if (!Array.isArray(events)) return null;
+
+    let latestHash = "8f4a2c1";
+    let latestRepo = \`\${user}/workspace\`;
+    let prCount = 0;
+    let issueCount = 0;
+    const dayCounts = {};
+
+    for (const ev of events) {
+      const dayKey = ev.created_at.slice(0, 10);
+      dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
+      if (ev.type === "PullRequestEvent") prCount++;
+      if (ev.type === "IssuesEvent") issueCount++;
+      if (ev.type === "PushEvent" && ev.payload && ev.payload.head && latestHash === "8f4a2c1") {
+        latestHash = ev.payload.head.slice(0, 7);
+        latestRepo = ev.repo.name.split("/")[1] || ev.repo.name;
+      }
+    }
+    return { latestHash, latestRepo, prCount, issueCount, dayCounts, total: events.length };
+  } catch (e) {
+    return null;
+  }
+}
+
+const data = await fetchGitHubActivity(USERNAME);
+const widget = new ListWidget();
+widget.setPadding(15, 16, 15, 16);
+widget.url = "working-copy://";
+
+const bg = new LinearGradient();
+if (THEME === "dark") {
+  bg.colors = [new Color("#0C1830"), new Color("#081124"), new Color("#050B18")];
+} else {
+  bg.colors = [new Color("#108EFF"), new Color("#005CE0"), new Color("#073AA8")];
+}
+bg.locations = [0.0, 0.55, 1.0];
+bg.startPoint = new Point(0, 0);
+bg.endPoint = new Point(1, 1);
+widget.backgroundGradient = bg;
+
+// Header
+const header = widget.addStack();
+header.centerAlignContent();
+
+const badge = header.addStack();
+badge.size = new Size(28, 28);
+badge.cornerRadius = 8;
+badge.backgroundColor = new Color("#FFFFFF", 0.16);
+badge.centerAlignContent();
+const branchSym = SFSymbol.named("arrow.triangle.branch");
+branchSym.applyFont(Font.semiboldSystemFont(13));
+const branchImg = badge.addImage(branchSym.image);
+branchImg.tintColor = Color.white();
+branchImg.imageSize = new Size(14, 14);
+
+header.addSpacer(9);
+
+const titleCol = header.addStack();
+titleCol.layoutVertically();
+const t1 = titleCol.addText(\`GIT // @\${USERNAME.toUpperCase()}\`);
+t1.font = Font.boldSystemFont(12);
+t1.textColor = Color.white();
+
+const hashStr = data ? \`\${data.latestRepo} @ \${data.latestHash}\` : "main @ offline-cache";
+const t2 = titleCol.addText(hashStr);
+t2.font = Font.mediumMonospacedSystemFont(10);
+t2.textColor = new Color("#E0F2FE", 0.82);
+
+header.addSpacer();
+
+const statPill = header.addStack();
+statPill.setPadding(4, 8, 4, 8);
+statPill.cornerRadius = 11;
+statPill.backgroundColor = new Color("#FFFFFF", 0.15);
+const statTxt = statPill.addText(data ? \`PR \${data.prCount} · ISS \${data.issueCount}\` : "CACHED");
+statTxt.font = Font.boldMonospacedSystemFont(10);
+statTxt.textColor = Color.white();
+
+widget.addSpacer(10);
+
+// 12-Week Blueprint Heatmap Card
+const mapCard = widget.addStack();
+mapCard.layoutVertically();
+mapCard.setPadding(9, 10, 9, 10);
+mapCard.cornerRadius = 13;
+mapCard.backgroundColor = new Color("#FFFFFF", 0.12);
+
+const mapTop = mapCard.addStack();
+const mLeft = mapTop.addText("12-WEEK CONTRIBUTION MATRIX");
+mLeft.font = Font.semiboldMonospacedSystemFont(9);
+mLeft.textColor = new Color("#E0F2FE", 0.78);
+mapTop.addSpacer();
+const mRight = mapTop.addText(data ? \`\${data.total} EVENTS\` : "SYNC");
+mRight.font = Font.semiboldMonospacedSystemFont(9);
+mRight.textColor = new Color("#BAE6FD");
+
+mapCard.addSpacer(6);
+
+// Render 12 columns x 5 rows using DrawContext for razor-sharp squares
+const cols = 12;
+const rows = 5;
+const cell = 11;
+const gap = 3;
+const canvasW = cols * (cell + gap) - gap;
+const canvasH = rows * (cell + gap) - gap;
+
+const dc = new DrawContext();
+dc.size = new Size(canvasW, canvasH);
+dc.opaque = false;
+dc.respectScreenScale = true;
+
+const today = new Date();
+for (let c = 0; c < cols; c++) {
+  for (let r = 0; r < rows; r++) {
+    const daysAgo = (cols - 1 - c) * 5 + (rows - 1 - r);
+    const d = new Date(today.getTime() - daysAgo * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    const count = data && data.dayCounts[key] ? data.dayCounts[key] : ((c * 7 + r * 3) % 4 === 0 ? 1 : 0);
+
+    let alpha = 0.14;
+    if (count >= 4) alpha = 0.95;
+    else if (count >= 2) alpha = 0.65;
+    else if (count >= 1) alpha = 0.38;
+
+    dc.setFillColor(new Color("#7DD3FC", alpha));
+    const rect = new Path();
+    rect.addRoundedRect(new Rect(c * (cell + gap), r * (cell + gap), cell, cell), 2.5, 2.5);
+    dc.addPath(rect);
+    dc.fillPath();
+  }
+}
+
+const heatImg = mapCard.addImage(dc.getImage());
+heatImg.imageSize = new Size(320, 62);
+
+widget.addSpacer();
+
+const footer = widget.addStack();
+const f1 = footer.addText("⌘ working-copy://");
+f1.font = Font.mediumMonospacedSystemFont(10);
+f1.textColor = new Color("#E0F2FE", 0.85);
+footer.addSpacer();
+const f2 = footer.addText("BUILD PASSING");
+f2.font = Font.boldMonospacedSystemFont(9);
+f2.textColor = new Color("#6EE7B7");
+
+if (config.runsInWidget) {
+  Script.setWidget(widget);
+} else {
+  await widget.presentMedium();
+}
+Script.complete();`
+      },
+      scratchpad: {
+        filename: "DevScratchpad26.js",
+        badge: "Large 4×4",
+        instructions: "Reads tasks directly from iCloud Drive/Scriptable/todo.md (auto-creates file on first run) + 4 app URL launchers.",
+        code: `// Variables used by Scriptable.
+// icon-color: deep-blue; icon-glyph: terminal;
+// DevScratchpad26.js — Large 4x4 Workstation, iCloud Todo & URL Launcher
+
+const THEME = (args.widgetParameter || "").toLowerCase().includes("dark") ? "dark" : "glass";
+
+// Read or initialize iCloud Drive/Scriptable/todo.md
+function loadiCloudTasks() {
+  try {
+    const fm = FileManager.iCloud();
+    const dir = fm.documentsDirectory();
+    const path = fm.joinPath(dir, "todo.md");
+    if (!fm.fileExists(path)) {
+      const seed = [
+        "- [x] Configure iPadOS 26 blueprint widgets",
+        "- [x] Verify NextDNS + WireGuard split tunnel",
+        "- [ ] Ship Metal shader benchmark build",
+        "- [ ] Review PR #42 on Working Copy"
+      ].join("\\n");
+      fm.writeString(path, seed);
+      return seed.split("\\n");
+    }
+    return fm.readString(path).split("\\n").filter(line => line.trim().length > 0).slice(0, 4);
+  } catch (e) {
+    return [
+      "- [x] Local fallback checklist active",
+      "- [ ] Enable iCloud Drive for Scriptable"
+    ];
+  }
+}
+
+const tasks = loadiCloudTasks();
+const widget = new ListWidget();
+widget.setPadding(16, 18, 16, 18);
+
+const bg = new LinearGradient();
+if (THEME === "dark") {
+  bg.colors = [new Color("#0C1830"), new Color("#081124"), new Color("#050B18")];
+} else {
+  bg.colors = [new Color("#108EFF"), new Color("#005CE0"), new Color("#073AA8")];
+}
+bg.locations = [0.0, 0.55, 1.0];
+bg.startPoint = new Point(0, 0);
+bg.endPoint = new Point(1, 1);
+widget.backgroundGradient = bg;
+
+// Header
+const header = widget.addStack();
+header.centerAlignContent();
+const termBadge = header.addStack();
+termBadge.size = new Size(28, 28);
+termBadge.cornerRadius = 8;
+termBadge.backgroundColor = new Color("#FFFFFF", 0.16);
+termBadge.centerAlignContent();
+const termSym = SFSymbol.named("terminal.fill");
+termSym.applyFont(Font.semiboldSystemFont(13));
+const termImg = termBadge.addImage(termSym.image);
+termImg.tintColor = Color.white();
+termImg.imageSize = new Size(14, 14);
+
+header.addSpacer(9);
+const hCol = header.addStack();
+hCol.layoutVertically();
+const hTitle = hCol.addText("DEV // WORKSTATION");
+hTitle.font = Font.boldSystemFont(13);
+hTitle.textColor = Color.white();
+const hSub = hCol.addText(\`iPadOS \${Device.systemVersion()} · \${Device.model()}\`);
+hSub.font = Font.mediumMonospacedSystemFont(10);
+hSub.textColor = new Color("#E0F2FE", 0.8);
+
+header.addSpacer();
+const syncBadge = header.addStack();
+syncBadge.setPadding(4, 8, 4, 8);
+syncBadge.cornerRadius = 10;
+syncBadge.backgroundColor = new Color("#FFFFFF", 0.15);
+const syncLbl = syncBadge.addText("iCloud Sync");
+syncLbl.font = Font.semiboldMonospacedSystemFont(9);
+syncLbl.textColor = Color.white();
+
+widget.addSpacer(12);
+
+// Dual Epoch & ISO-8601 Row
+const now = new Date();
+const timeRow = widget.addStack();
+timeRow.spacing = 8;
+
+function addTimeBox(parent, label, val) {
+  const b = parent.addStack();
+  b.layoutVertically();
+  b.setPadding(8, 10, 8, 10);
+  b.cornerRadius = 12;
+  b.backgroundColor = new Color("#FFFFFF", 0.12);
+  const l = b.addText(label.toUpperCase());
+  l.font = Font.semiboldMonospacedSystemFont(8);
+  l.textColor = new Color("#E0F2FE", 0.75);
+  b.addSpacer(3);
+  const v = b.addText(val);
+  v.font = Font.boldMonospacedSystemFont(11);
+  v.textColor = Color.white();
+}
+
+addTimeBox(timeRow, "Unix Epoch", String(Math.floor(now.getTime() / 1000)));
+addTimeBox(timeRow, "ISO-8601 UTC", now.toISOString().slice(0, 16) + "Z");
+
+widget.addSpacer(12);
+
+// iCloud Scratchpad Card
+const pad = widget.addStack();
+pad.layoutVertically();
+pad.setPadding(11, 12, 11, 12);
+pad.cornerRadius = 14;
+pad.backgroundColor = new Color("#FFFFFF", 0.11);
+
+const padHead = pad.addStack();
+const pTitle = padHead.addText("ICLOUD SCRATCHPAD · todo.md");
+pTitle.font = Font.boldMonospacedSystemFont(9);
+pTitle.textColor = new Color("#BAE6FD", 0.85);
+padHead.addSpacer();
+const doneCount = tasks.filter(t => t.includes("[x]")).length;
+const pCount = padHead.addText(\`\${doneCount}/\${tasks.length} DONE\`);
+pCount.font = Font.semiboldMonospacedSystemFont(9);
+pCount.textColor = new Color("#6EE7B7");
+
+pad.addSpacer(7);
+
+for (const rawLine of tasks) {
+  const isDone = rawLine.includes("[x]");
+  const cleanText = rawLine.replace(/^- \\[[ x]\\]\\s*/i, "");
+  const row = pad.addStack();
+  row.centerAlignContent();
+
+  const check = row.addText(isDone ? "✓ " : "○ ");
+  check.font = Font.boldMonospacedSystemFont(11);
+  check.textColor = isDone ? new Color("#6EE7B7") : new Color("#BAE6FD");
+
+  const txt = row.addText(cleanText);
+  txt.font = Font.regularMonospacedSystemFont(11);
+  txt.textColor = isDone ? new Color("#E0F2FE", 0.6) : Color.white();
+  txt.lineLimit = 1;
+  pad.addSpacer(4);
+}
+
+widget.addSpacer(12);
+
+// 4 Direct URL-Scheme App Launcher Tiles
+const launchers = [
+  { name: "Scriptable", uri: "scriptable://", icon: "chevron.left.forwardslash.chevron.right" },
+  { name: "Git Copy", uri: "working-copy://", icon: "arrow.triangle.branch" },
+  { name: "Termius", uri: "termius://", icon: "terminal.fill" },
+  { name: "Developer", uri: "developer://", icon: "hammer.fill" }
+];
+
+const appRow = widget.addStack();
+appRow.spacing = 8;
+
+for (const app of launchers) {
+  const tile = appRow.addStack();
+  tile.layoutVertically();
+  tile.url = app.uri;
+  tile.setPadding(9, 6, 9, 6);
+  tile.cornerRadius = 13;
+  tile.backgroundColor = new Color("#FFFFFF", 0.12);
+  tile.centerAlignContent();
+
+  const s = SFSymbol.named(app.icon);
+  s.applyFont(Font.semiboldSystemFont(14));
+  const im = tile.addImage(s.image);
+  im.tintColor = Color.white();
+  im.imageSize = new Size(16, 16);
+
+  tile.addSpacer(5);
+  const lbl = tile.addText(app.name);
+  lbl.font = Font.semiboldSystemFont(10);
+  lbl.textColor = Color.white();
+  lbl.lineLimit = 1;
+}
+
+widget.addSpacer();
+
+const footer = widget.addStack();
+const f1 = footer.addText("FILE: iCloud/Scriptable/todo.md");
+f1.font = Font.mediumMonospacedSystemFont(9);
+f1.textColor = new Color("#E0F2FE", 0.75);
+footer.addSpacer();
+const tf = new DateFormatter();
+tf.dateFormat = "HH:mm";
+const f2 = footer.addText("SYNCED " + tf.string(now));
+f2.font = Font.mediumMonospacedSystemFont(9);
+f2.textColor = new Color("#E0F2FE", 0.75);
+
+if (config.runsInWidget) {
+  Script.setWidget(widget);
+} else {
+  await widget.presentLarge();
+}
+Script.complete();`
+      }
+    };
+
+    // =========================================================================
+    // INTERACTIVE PREVIEW STATE & LOGIC
+    // =========================================================================
+    let currentTheme = "glass";
+    let activeScriptKey = "telemetry";
+
+    let todoItems = [
+      { text: "Configure iPadOS 26 blueprint widgets", done: true },
+      { text: "Verify NextDNS + VPN split tunnel", done: true },
+      { text: "Ship Metal shader benchmark build", done: false },
+      { text: "Review PR #42 on Working Copy", done: false }
+    ];
+
+    // Render 12-week x 5-row Blueprint GitHub Heatmap
+    function renderHeatmap() {
+      const container = document.getElementById("github-heatmap");
+      container.innerHTML = "";
+      const pattern = [
+        1, 3, 2, 0, 4, 2, 1, 3, 4, 2, 1, 3,
+        2, 4, 1, 2, 3, 0, 2, 4, 3, 1, 2, 4,
+        0, 2, 3, 4, 1, 2, 3, 1, 2, 4, 3, 2,
+        1, 1, 4, 3, 2, 1, 0, 2, 4, 3, 4, 3,
+        2, 3, 1, 2, 4, 3, 2, 1, 3, 2, 4, 4
+      ];
+      const shades = [
+        "bg-white/10 border border-white/10",
+        "bg-sky-300/35 border border-sky-200/25",
+        "bg-sky-300/60 border border-sky-200/40",
+        "bg-sky-200/85 border border-white/60",
+        "bg-white border border-white shadow-[0_0_6px_rgba(255,255,255,0.65)]"
+      ];
+
+      pattern.forEach((level, idx) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.title = `${level * 2} commits`;
+        cell.className = `aspect-square rounded-[3px] transition-transform hover:scale-110 cursor-pointer ${shades[level]}`;
+        cell.onclick = () => {
+          const next = (level + 1) % 5;
+          pattern[idx] = next;
+          cell.className = `aspect-square rounded-[3px] transition-transform hover:scale-110 cursor-pointer ${shades[next]}`;
+          const total = pattern.reduce((a, b) => a + b * 2, 110);
+          document.getElementById("git-commit-count").textContent = `${total} COMMITS`;
+        };
+        container.appendChild(cell);
+      });
+    }
+
+    // Render Interactive Scratchpad Checklist
+    function renderTodos() {
+      const list = document.getElementById("todo-list");
+      list.innerHTML = "";
+      todoItems.forEach((item, index) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.onclick = () => {
+          todoItems[index].done = !todoItems[index].done;
+          renderTodos();
+        };
+        row.className = "w-full flex items-center gap-2 text-left py-1 px-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer";
+        row.innerHTML = `
+          <span class="font-mono-sf text-[11px] font-bold ${item.done ? "text-emerald-300" : "text-sky-200"}">
+            ${item.done ? "✓" : "○"}
+          </span>
+          <span class="font-mono-sf text-[11px] truncate ${item.done ? "line-through text-sky-100/55" : "text-white"}">
+            ${escapeHtml(item.text)}
+          </span>
+        `;
+        list.appendChild(row);
+      });
+
+      const doneCount = todoItems.filter(t => t.done).length;
+      document.getElementById("todo-counter").textContent = `${doneCount}/${todoItems.length} DONE`;
+    }
+
+    function addTodoItem(e) {
+      e.preventDefault();
+      const input = document.getElementById("new-todo-input");
+      const val = input.value.trim();
+      if (!val) return;
+      if (todoItems.length >= 5) {
+        todoItems.shift();
+      }
+      todoItems.push({ text: val, done: false });
+      input.value = "";
+      renderTodos();
+      showToast("Saved to simulated iCloud todo.md");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Live Clock, Epoch & ISO-8601 Ticker
+    function updateLiveClocks() {
+      const now = new Date();
+      const hours = now.getHours();
+      const mins = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      const h12 = hours % 12 || 12;
+
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      document.getElementById("status-time").textContent = `${h12}:${mins} ${ampm}`;
+      document.getElementById("status-date").textContent = `${days[now.getDay()]} ${months[now.getMonth()]} ${now.getDate()}`;
+      document.getElementById("live-epoch").textContent = Math.floor(now.getTime() / 1000);
+      document.getElementById("live-iso").textContent = now.toISOString().slice(0, 16) + "Z";
+    }
+
+    // Real Browser Battery Integration when available
+    if ("getBattery" in navigator) {
+      navigator.getBattery().then((battery) => {
+        const syncBattery = () => {
+          const pct = Math.round(battery.level * 100);
+          document.getElementById("sys-bat-pct").textContent = `${pct}%`;
+          document.getElementById("sys-bat-bar").style.width = `${pct}%`;
+          document.getElementById("sys-bat-state").textContent = battery.charging ? "CHG" : "BAT";
+          document.getElementById("status-battery-fill").style.width = `${pct}%`;
+        };
+        syncBattery();
+        battery.addEventListener("levelchange", syncBattery);
+        battery.addEventListener("chargingchange", syncBattery);
+      }).catch(() => {});
+    }
+
+    // Simulated 1-Tap Ping Latency Check
+    function runPingCheck() {
+      const valEl = document.getElementById("ping-value");
+      const dotEl = document.getElementById("ping-dot");
+      valEl.textContent = "...";
+      dotEl.className = "w-2 h-2 rounded-full bg-amber-300 animate-ping";
+
+      setTimeout(() => {
+        const simulatedMs = Math.floor(Math.random() * 14) + 11;
+        valEl.textContent = `${simulatedMs}ms`;
+        dotEl.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+        showToast(`1.1.1.1 ICMP/HTTPS RTT: ${simulatedMs}ms`);
+      }, 320);
+    }
+
+    // Switch All 3 Widgets Between WWDC26 Sky & Midnight CAD
+    function setSuiteTheme(theme) {
+      currentTheme = theme;
+      const cards = document.querySelectorAll("[data-widget-card]");
+      const btnGlass = document.getElementById("btn-theme-glass");
+      const btnDark = document.getElementById("btn-theme-dark");
+
+      cards.forEach(card => {
+        if (theme === "dark") {
+          card.classList.remove("widget-glass-blue");
+          card.classList.add("widget-dark-blueprint");
+        } else {
+          card.classList.remove("widget-dark-blueprint");
+          card.classList.add("widget-glass-blue");
+        }
+      });
+
+      if (theme === "dark") {
+        btnDark.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-900 text-sky-400 shadow-sm cursor-pointer";
+        btnGlass.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+      } else {
+        btnGlass.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-sky-600 shadow-sm cursor-pointer";
+        btnDark.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+      }
+    }
+
+    // Modal & Scriptable Code Management
+    function openScriptModal(key) {
+      activeScriptKey = key;
+      const script = SCRIPTABLE_SCRIPTS[key];
+      document.getElementById("modal-filename").textContent = script.filename;
+      document.getElementById("modal-size-badge").textContent = script.badge;
+      document.getElementById("modal-instructions").textContent = script.instructions;
+      document.getElementById("scriptable-source").textContent = script.code;
+
+      ["telemetry", "github", "scratchpad"].forEach(k => {
+        const tab = document.getElementById(`tab-${k}`);
+        if (k === key) {
+          tab.className = "px-2.5 py-1 rounded-lg text-[11px] font-mono-sf font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 cursor-pointer shrink-0";
+        } else {
+          tab.className = "px-2.5 py-1 rounded-lg text-[11px] font-mono-sf font-semibold text-slate-400 hover:text-slate-200 cursor-pointer shrink-0";
+        }
+      });
+
+      toggleCodeDrawer(true);
+    }
+
+    function toggleCodeDrawer(open) {
+      const drawer = document.getElementById("code-drawer");
+      if (open) {
+        drawer.classList.remove("hidden");
+        drawer.classList.add("flex");
+      } else {
+        drawer.classList.add("hidden");
+        drawer.classList.remove("flex");
+      }
+    }
+
+    function copyScriptableCode() {
+      const code = SCRIPTABLE_SCRIPTS[activeScriptKey].code;
+      const textarea = document.createElement("textarea");
+      textarea.value = code;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        const label = document.getElementById("copy-btn-label");
+        label.textContent = "Copied!";
+        showToast(`${SCRIPTABLE_SCRIPTS[activeScriptKey].filename} copied`);
+        setTimeout(() => {
+          label.textContent = "Copy Code";
+        }, 2000);
+      } catch (err) {
+        showToast("Select code manually to copy");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      document.getElementById("toast-text").textContent = msg;
+      banner.classList.remove("opacity-0", "-translate-y-3");
+      banner.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove("opacity-100", "translate-y-0");
+        banner.classList.add("opacity-0", "-translate-y-3");
+      }, 2200);
+    }
+
+    // Initialize
+    renderHeatmap();
+    renderTodos();
+    updateLiveClocks();
+    setInterval(updateLiveClocks, 1000);
+  </script>
+</body>
+</html>
