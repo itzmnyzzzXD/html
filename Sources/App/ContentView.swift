@@ -203,7 +203,7 @@ struct WidgetCatalogView: View {
     private let widgets: [(String, String, String, String)] = [
         ("System Telemetry", "gauge.with.dots.needle.50percent", "Medium · 4×2", "Battery state, system version, and HTTPS round-trip latency."),
         ("GitHub Pulse", "chart.bar.xaxis", "Medium · 4×2", "Recent public GitHub events and an 84-day activity matrix."),
-        ("Dev Scratchpad", "terminal", "Large · 4×4", "Shared checklist, Unix epoch, ISO-8601 time, and URL launchers.")
+        ("Dev Scratchpad", "terminal", "Large · 4×4", "Local checklist, Unix epoch, UTC clock, and URL launchers.")
     ]
     var body: some View {
         PageContainer("Widgets", subtitle: "Three native WidgetKit extensions based on the supplied Scriptable designs.") {
@@ -499,7 +499,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                Text("Widgets read these shared settings through the app group. WidgetKit still controls the actual refresh schedule.")
+                Text("The widget extension keeps its own local data and does not use App Groups. WidgetKit controls the actual refresh schedule.")
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.65))
             }
 

@@ -11,6 +11,9 @@ targets:
     sources:
       - path: Sources/App
       - path: Sources/Shared
+    dependencies:
+      - target: BlueprintWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.frxzn.blueprintsuite
@@ -23,7 +26,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "2"
         MARKETING_VERSION: "1.0.1"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: Config/App.entitlements
         SUPPORTS_MACCATALYST: NO
@@ -43,7 +46,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "2"
         MARKETING_VERSION: "1.0.1"
-        CURRENT_PROJECT_VERSION: "4"
+        CURRENT_PROJECT_VERSION: "7"
         CODE_SIGN_ENTITLEMENTS: Config/Widgets.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
@@ -52,6 +55,7 @@ schemes:
     build:
       targets:
         BlueprintSuite: all
+        BlueprintWidgets: all
     run:
       config: Debug
     archive:

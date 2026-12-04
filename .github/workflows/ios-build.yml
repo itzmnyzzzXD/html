@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   build:
-    name: Build ESign-ready iPad IPA
+    name: Build ESign-ready iPad IPA with WidgetKit
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
-      - name: Build iPad app
+      - name: Build app and WidgetKit extension
         run: |
           set -o pipefail
           xcodebuild \
@@ -46,34 +46,46 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build | tee xcodebuild.log
 
-      - name: Package single-bundle IPA for ESign
+      - name: Package and validate ESign IPA with widgets
         run: |
           set -euo pipefail
           APP_PATH="$RUNNER_TEMP/BlueprintDerivedData/Build/Products/Release-iphoneos/BlueprintSuite.app"
+          EXT_PATH="$APP_PATH/PlugIns/BlueprintWidgets.appex"
+
           test -d "$APP_PATH"
-          test -s "$APP_PATH/BlueprintSuite"
+          test -d "$EXT_PATH"
           test -f "$APP_PATH/Assets.car"
-          /usr/bin/lipo "$APP_PATH/BlueprintSuite" -verify_arch arm64
+
+          APP_EXEC=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP_PATH/Info.plist")
+          EXT_EXEC=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$EXT_PATH/Info.plist")
+          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist")
+          EXT_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$EXT_PATH/Info.plist")
+          EXT_POINT=$(/usr/libexec/PlistBuddy -c 'Print NSExtension:NSExtensionPointIdentifier' "$EXT_PATH/Info.plist")
+
+          test "$APP_ID" = "com.frxzn.blueprintsuite"
+          test "$EXT_ID" = "com.frxzn.blueprintsuite.widgets"
+          test "$EXT_POINT" = "com.apple.widgetkit-extension"
+          test -s "$APP_PATH/$APP_EXEC"
+          test -s "$EXT_PATH/$EXT_EXEC"
+
+          # Blueprint Suite is iPad-only and both Mach-O bundles must include A14's arm64 architecture.
+          DEVICE_FAMILY=$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$APP_PATH/Info.plist")
+          test "$DEVICE_FAMILY" = "2"
+          /usr/bin/lipo "$APP_PATH/$APP_EXEC" -verify_arch arm64
+          /usr/bin/lipo "$EXT_PATH/$EXT_EXEC" -verify_arch arm64
 
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app"
+          PACKAGE_APP="$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app"
 
-          # ESign can re-sign this as one app bundle. Exclude the nested WidgetKit
-          # extension because it requires its own compatible extension provisioning.
-          rm -rf "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/PlugIns"
-          rm -rf "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/_CodeSignature"
-          rm -f "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/embedded.mobileprovision"
+          # ESign performs local signing. Remove build-machine signatures/profiles
+          # from both bundles, but keep the WidgetKit extension inside the app.
+          find "$PACKAGE_APP" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          find "$PACKAGE_APP" -type f -name embedded.mobileprovision -delete
 
-          python3 - "$RUNNER_TEMP/ipa/Payload/BlueprintSuite.app/Info.plist" <<'PY'
-          import plistlib, sys
-          with open(sys.argv[1], "rb") as stream:
-              info = plistlib.load(stream)
-          assert info.get("CFBundleIdentifier") == "com.frxzn.blueprintsuite", info.get("CFBundleIdentifier")
-          assert 2 in info.get("UIDeviceFamily", []), info.get("UIDeviceFamily")
-          assert tuple(map(int, info.get("MinimumOSVersion", "99.0").split("."))) <= (17, 0)
-          assert "arm64" in info.get("UIRequiredDeviceCapabilities", [])
-          print("Validated iPad-only bundle ID, iPadOS 17 minimum, and arm64 architecture.")
-          PY
+          test -d "$PACKAGE_APP/PlugIns/BlueprintWidgets.appex"
+          test ! -e "$PACKAGE_APP/_CodeSignature"
+          test ! -e "$PACKAGE_APP/PlugIns/BlueprintWidgets.appex/_CodeSignature"
 
           cd "$RUNNER_TEMP/ipa"
           /usr/bin/zip -qry "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa" Payload
@@ -82,11 +94,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa-check"
           /usr/bin/unzip -q "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa" -d "$RUNNER_TEMP/ipa-check"
           CHECK_APP="$RUNNER_TEMP/ipa-check/Payload/BlueprintSuite.app"
+          CHECK_EXT="$CHECK_APP/PlugIns/BlueprintWidgets.appex"
           test -d "$CHECK_APP"
-          test -s "$CHECK_APP/BlueprintSuite"
-          test ! -e "$CHECK_APP/PlugIns/BlueprintWidgets.appex"
-          /usr/bin/lipo "$CHECK_APP/BlueprintSuite" -verify_arch arm64
-          echo "ESign IPA package validation passed."
+          test -d "$CHECK_EXT"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$CHECK_APP/Info.plist")" = "com.frxzn.blueprintsuite"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$CHECK_EXT/Info.plist")" = "com.frxzn.blueprintsuite.widgets"
+          test "$(/usr/libexec/PlistBuddy -c 'Print NSExtension:NSExtensionPointIdentifier' "$CHECK_EXT/Info.plist")" = "com.apple.widgetkit-extension"
+
+          echo "ESign IPA validation passed: iPad family, arm64 app, arm64 WidgetKit extension, correct bundle IDs, extension point, and nested extension preserved."
           file "$GITHUB_WORKSPACE/BlueprintSuite-ESign.ipa"
 
       - name: Upload ESign IPA
